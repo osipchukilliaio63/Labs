@@ -313,6 +313,163 @@ int main() {
 ```
 ![Тест 4](Lab4/lab4.4.jpg)
 
+## Лабораторна робота №5
+Мета роботи: Засвоєння теоретичного матеріалу та набуття практичних навичок розв'язання задачі сортування заданої категорії елементів за допомогою різних алгоритмів сортування у двовимірних масивах.
+Загальна умова: Задано двовимірний масив (матрицю) цілих чисел $A[m, n]$, де $m$ та $n$ — натуральні числа (константи в межах від $7$ до $10$). Виконати сортування безпосередньо у двовимірному масиві «на тому ж місці» (in-place) без перезаписування у додаткові масиви чи спискові структури даних.
+Завдання за варіантом №18: Задано двовимірний масив (матрицю) цілих чисел $A[m, n]$ (у роботі обрано розмір $8 \times 7$). Відсортувати окремо кожен стовпчик масиву методом швидкого сортування (методом Хоара) за незбільшенням.
+
+
+## Текст програми: 
+```c
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+
+#define M 8
+#define N 7
+
+// Operation counters to analyze algorithm behavior for the lab report
+long long comparisons = 0;
+long long swaps = 0;
+
+void swap(int *a, int *b) {
+    int temp = *a;
+    *a = *b;
+    *b = temp;
+    swaps++;
+}
+
+// Quicksort (Hoare's partition scheme) for a column in non-increasing order
+void quickSortColumn(int A[M][N], int col, int left, int right) {
+    int i = left;
+    int j = right;
+    int pivot = A[(left + right) / 2][col];
+
+    while (i <= j) {
+        while (++comparisons && A[i][col] > pivot) {
+            i++;
+        }
+        while (++comparisons && A[j][col] < pivot) {
+            j--;
+        }
+
+        if (i <= j) {
+            if (i != j) {
+                swap(&A[i][col], &A[j][col]);
+            }
+            i++;
+            j--;
+        }
+    }
+
+    if (left < j) {
+        quickSortColumn(A, col, left, j);
+    }
+    if (i < right) {
+        quickSortColumn(A, col, i, right);
+    }
+}
+
+void printMatrix(int A[M][N]) {
+    for (int i = 0; i < M; i++) {
+        for (int j = 0; j < N; j++) {
+            printf("%4d ", A[i][j]);
+        }
+        printf("\n");
+    }
+    printf("\n");
+}
+
+void runTest(const char *testName, int A[M][N]) {
+    printf("============================================================\n");
+    printf("TEST: %s\n", testName);
+    printf("============================================================\n");
+    printf("Initial matrix A[%d][%d]:\n", M, N);
+    printMatrix(A);
+
+    comparisons = 0;
+    swaps = 0;
+
+    for (int j = 0; j < N; j++) {
+        quickSortColumn(A, j, 0, M - 1);
+    }
+
+    printf("Sorted matrix (non-increasing order):\n");
+    printMatrix(A);
+    printf("Statistics: comparisons = %lld, swaps = %lld\n\n", comparisons, swaps);
+}
+
+int main() {
+    int A[M][N];
+    srand((unsigned int)time(NULL));
+
+    // 1. Already sorted initial state (columns in non-increasing order)
+    for (int i = 0; i < M; i++) {
+        for (int j = 0; j < N; j++) {
+            A[i][j] = (M - i) * 10 + j;
+        }
+    }
+    runTest("1. Already sorted state (non-increasing)", A);
+
+    // 2. Unsorted initial state (random numbers)
+    for (int i = 0; i < M; i++) {
+        for (int j = 0; j < N; j++) {
+            A[i][j] = rand() % 41 - 20;
+        }
+    }
+    runTest("2. Unsorted state (random numbers)", A);
+
+    // 3. Reverse sorted initial state (columns in increasing order)
+    for (int i = 0; i < M; i++) {
+        for (int j = 0; j < N; j++) {
+            A[i][j] = (i + 1) * 10 + j;
+        }
+    }
+    runTest("3. Reverse sorted state (increasing)", A);
+
+    return 0;
+}
+```
+### Тест 1. Вже відсортований початковий стан масиву
+![Тест 1](Lab5/lab5.1.jpg)
+
+### Тест 2. Невідсортований початковий стан масиву
+![Тест 2](Lab5/lab5.2.jpg)
+
+### Тест 3. Обернено відсортований початковий стан масиву
+![Тест 3](Lab5/lab5.3.jpg)
+
+| Початковий стан матриці $A[8][7]$ | Кількість порівнянь | Кількість обмінів |
+| :--- | :---: | :---: |
+| **1. Вже відсортований** (за незбільшенням) | 147 | 0 |
+| **2. Невідсортований** (випадкові числа) | 219 | 41 |
+| **3. Обернено відсортований** (за зростанням) | 168 | 28 |
+
+### Висновок
+Під час виконання лабораторної роботи був написаний код мовою С, яка сортує кожен стовпчик матриці 8 на 7 за незбільшенням методом швидкого сортування (Хоара) прямо в цьому ж масиві, без створення додаткових. За результатами тестування видно, що найшвидше програма спрацювала на вже відсортованій матриці — вийшло 147 порівнянь і 0 обмінів, бо переставляти нічого не довелося. Найбільше дій було на випадкових числах (219 порівнянь і 41 обмін), тому що через розкид значень частини ділилися нерівномірно. На обернено відсортованому масиві вийшло 168 порівнянь і 28 обмінів — час роботи не погіршився, бо опорний елемент брався з середини стовпчика, а не з краю, тому ділення залишалося рівномірним. Загалом цифри збігаються з теорією для швидкого сортування.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
